@@ -171,11 +171,43 @@ function summaryText(){
 }
 checks.forEach(el=>el.addEventListener('change',calculate));
 ['staff','counterparties','optimHours','consultHours'].forEach(id=>$(id).addEventListener('input',calculate));
-$('leadForm').addEventListener('submit',e=>{
- e.preventDefault();
- if(!calculate().lines.length){alert('Сначала выберите хотя бы одну услугу.');return;}
- const body=summaryText();
- location.href='mailto:good.is.buh@yandex.ru?subject='+encodeURIComponent('Заявка с калькулятора ГудБух')+'&body='+encodeURIComponent(body);
+$('leadForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  if (!calculate().lines.length) {
+    alert('Сначала выберите хотя бы одну услугу.');
+    return;
+  }
+
+  const button = e.submitter;
+  button.disabled = true;
+  button.textContent = 'Отправляем...';
+
+  try {
+    const body = summaryText();
+
+    await fetch('https://script.google.com/macros/s/AKfycbxhUZ6MGMPNVyd6ptyI9NdBer8e_Ai-d7ufOAaJ1BWeZQqyJgKJbF5EURP3eJitjie7/exec', {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        name: $('clientName').value,
+        phone: $('clientPhone').value,
+        details: body
+      })
+    });
+
+    alert('Заявка отправлена! Мы свяжемся с вами.');
+    $('leadForm').reset();
+
+  } catch (error) {
+    alert('Не удалось отправить заявку. Попробуйте ещё раз или напишите нам в ВК.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Отправить заявку';
+  }
 });
 $('copyBtn').addEventListener('click',async()=>{
  const txt=summaryText();
